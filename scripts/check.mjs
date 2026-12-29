@@ -23,6 +23,8 @@ Object.assign(process.env, {
   HOOKED_EXTENSIONS_DIR: path.join(tmp, 'installed'),
   HOOKED_BUNDLED_EXTENSIONS_DIR: path.join(tmp, 'bundled'),
 });
+// Switched on, as after an install: Machines is off by default, and its page answers only while on.
+fs.writeFileSync(path.join(tmp, 'data', 'settings.json'), JSON.stringify({ extensions: { [manifest.id]: true } }));
 // What an install copies: the whole repository, named after the id, without .git.
 const skip = new Set(['.git', '.hooked', 'node_modules']);
 fs.cpSync(HERE, path.join(tmp, 'installed', manifest.id), { recursive: true, filter: (src) => !skip.has(path.basename(src)) });

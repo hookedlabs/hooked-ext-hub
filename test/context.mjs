@@ -1,0 +1,30 @@
+// A real extension context for the tests (hooked's server/ext/context.js), installed the way start() does.
+// HOOKED_DATA_DIR is set before (hooked's paths are read once): the test file's own, else the fresh
+// one of test/setup.mjs. `over` replaces names, e.g. principalOf to fake the guard.
+export async function installHubContext(over = {}) {
+  const { buildContext } = await import('@hooked/server/ext/context.js');
+  const { useHubContext } = await import('../server/core.js');
+  const ctx = { ...buildContext({ id: 'hub', service: false }), ...over };
+  useHubContext(ctx);
+  return ctx;
+}
+
+// The routes of api.js called the way the core does (server/extensions.js), from a SvelteKit-like
+// event: the guard's view of the caller (principal, address) is recorded first, as
+// src/hooks.server.js does, then the route of the event's /api/hub/<rest> runs. Any property of the
+// returned object is that dispatcher, so a test may keep naming the route it calls.
+export async function hubApi(ctx) {
+  const routes = (await import('../api.js')).default(ctx);
+  const { rememberRequest } = await import('@hooked/server/auth.js');
+  const { matchRoute } = await import('@hooked/server/extensions.js');
+  const dispatch = async (event) => {
+    rememberRequest(event, event.locals?.principal ?? null);
+    const rest = event.url.pathname.replace(/^\/api\/hub\/?/, '');
+    const m = matchRoute(routes, rest);
+    if (!m) return Response.json({ ok: false, error: 'not found' }, { status: 404 });
+    const h = m.route[event.request.method];
+    if (typeof h !== 'function') return Response.json({ ok: false, error: 'method not allowed' }, { status: 405 });
+    return h(event.request, ctx, m.params);
+  };
+  return new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : dispatch) });
+}
