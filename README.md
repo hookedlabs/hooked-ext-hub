@@ -319,6 +319,8 @@ unknown. **No request or response body is ever recorded, nor the query string** 
 may be private): only the pathname. A ring of the last 500 calls, in memory (pinned on
 globalThis): a restart empties it. The Machines page shows the last 100 in a collapsed section.
 
+Contributing: see [AGENTS.md](AGENTS.md).
+
 ## Develop
 
 ```bash
